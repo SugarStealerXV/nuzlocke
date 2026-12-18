@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nuzlocke tracker Brilliant Diamond</title>
+<meta name="claude:search" content="A mobile-friendly Pokémon Nuzlocke tracker for Brilliant Diamond. You log the encounter on each route, your team with levels and moves, the gyms you beat with level caps, and a graveyard of fallen Pokémon. It looks like a phone app with a deep blue header and tabs along the bottom. Also known as a Nuzlocke log, encounter tracker or run tracker.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1b3787">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nuzlocke">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef2fa,#0a1127);--card:light-dark(#fff,#131c3a);--ink:light-dark(#0f1938,#e8edfb);--mut:light-dark(#5b6688,#9aa5c6);--line:light-dark(#d6ddee,#27325c);--soft:light-dark(#e3e9f8,#1a2650);--blue:#1b3787;--deep:#0f2259;--acc:#3dd1e3;--red:#d93f45;--grn:#23905d;--box:#3474d6;--warn:light-dark(#fff1c2,#4a3b0b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{line-height:1.1;margin:0;font-weight:600}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#top{background:var(--blue);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 16px 14px;position:sticky;top:0;z-index:5;background-image:linear-gradient(135deg,transparent 60%,rgba(61,209,227,.18) 60%,rgba(61,209,227,.18) 70%,transparent 70%)}
+#top .row{display:flex;align-items:center;gap:12px;max-width:760px;margin:0 auto}
+#top h1{font-size:20px;font-weight:700;flex:1}
+#top small{display:block;font-size:13px;font-weight:400;opacity:.8;margin-top:3px}
+.cap{background:var(--acc);color:#082033;border-radius:12px;padding:6px 10px;text-align:center;line-height:1;font-weight:700}
+.cap b{display:block;font-size:22px}.cap span{font-size:11px;font-weight:600}
+#status{font-size:12px;opacity:.85;max-width:760px;margin:6px auto 0}
+</style>
+<header id="top">
+  <div class="row">
+    <h1>Nuzlocke · Brilliant Diamond<small id="sub">Attempt 1</small></h1>
+    <div class="cap" id="hcap"><span>LEVEL CAP</span><b>–</b></div>
+  </div>
+  <div id="status">Loading…</div>
+</header>
+
+<style>
+main{max-width:760px;margin:0 auto;padding:16px 14px calc(96px + env(safe-area-inset-bottom))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.h2{font-size:18px;margin:22px 2px 10px}
+.mut{color:var(--mut);font-size:14px}
+.btn{border:0;border-radius:12px;min-height:44px;padding:10px 16px;background:var(--soft);font-weight:600;cursor:pointer}
+.btn.pri{background:var(--blue);color:#fff}.btn.red{background:var(--red);color:#fff}.btn.ghost{background:transparent;border:1px solid var(--line)}
+.btn:focus-visible,.chip:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.row-btn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;min-height:40px;padding:6px 14px;font-size:15px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.tp{display:inline-block;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:600;color:#fff;margin-right:4px;text-shadow:0 1px 1px rgba(0,0,0,.25)}
+input,select,textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:9px 12px;font-size:16px}
+textarea{min-height:76px;resize:vertical}
+.f{display:block;margin-bottom:14px}.f>span{display:block;font-size:13px;color:var(--mut);margin-bottom:5px;font-weight:500}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.warn{background:var(--warn);border-radius:10px;padding:8px 12px;font-size:14px;margin:-6px 0 14px}
+.pill{border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.p-Team{background:color-mix(in srgb,var(--grn) 18%,transparent);color:var(--grn)}
+.p-Box{background:color-mix(in srgb,var(--box) 18%,transparent);color:var(--box)}
+.p-Dood{background:color-mix(in srgb,var(--red) 18%,transparent);color:var(--red)}
+.p-grey{background:var(--soft);color:var(--mut)}
+</style>
+<main>
+
+<style>
+.hero{background:var(--deep);color:#fff;border:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:20px}
+.hero h2{font-size:30px;margin:4px 0}
+.hero .mut{color:#b9c6ea}
+.big{font-size:48px;font-weight:700;line-height:1;color:var(--acc)}
+.badges{grid-column:1/-1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-top:6px}
+.bdg{aspect-ratio:1;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:#2a3f80;display:grid;place-items:center;font-size:11px;font-weight:700;color:#7f90c4}
+.bdg.on{background:var(--acc);color:#082033}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.stat b{display:block;font-size:26px;font-weight:700}.stat span{font-size:13px;color:var(--mut)}
+.mini{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.mini:first-child{border-top:0}
+.mini b{flex:1}
+</style>
+<section id="v-home" data-v>
+  <div class="card hero" id="hero"><div><div class="mut">Next opponent</div><h2>–</h2></div></div>
+  <div class="stats" id="stats"></div>
+  <h2 class="h2">Current team</h2>
+  <div class="card" id="miniteam"><p class="mut">No team yet. Set a caught Pokémon's status to Team.</p></div>
+  <h2 class="h2">Run details</h2>
+  <div class="card" id="runinfo">
+    <label class="f"><span>Run name</span><input id="ri-name" data-rk="name" placeholder="E.g. My first Sinnoh-locke"></label>
+    <div class="grid2">
+      <label class="f"><span>Trainer</span><input id="ri-trainer" data-rk="trainer"></label>
+      <label class="f"><span>Start date</span><input id="ri-start" type="date" data-rk="start"></label>
+    </div>
+  </div>
+</section>
+
+<style>
+.tools{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.tools input{flex:1 1 180px}
+.list{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.row-btn{display:flex;align-items:center;gap:12px;width:100%;border:0;border-top:1px solid var(--line);background:transparent;padding:12px 14px;text-align:left;cursor:pointer;min-height:60px}
+.row-btn:first-child{border-top:0}
+.row-btn .n{width:26px;color:var(--mut);font-size:13px;text-align:right;flex:none}
+.row-btn .t{flex:1}
+.row-btn .t b{display:block;font-weight:500}
+.row-btn .t span{font-size:13px;color:var(--mut)}
+.row-btn.dead .t b{text-decoration:line-through;text-decoration-color:var(--red)}
+.add{width:100%;margin-top:12px}
+</style>
+<section id="v-gebieden" data-v hidden>
+  <div class="tools">
+    <input id="q" type="search" placeholder="Search area, Pokémon or nickname" aria-label="Search">
+  </div>
+  <div class="chips" id="filters" style="margin-bottom:12px"></div>
+  <div class="list" id="enc-list"></div>
+  <button class="btn ghost add" id="addloc">+ Add area</button>
+</section>
+
+<style>
+.mon{display:grid;gap:10px}
+.mon header{display:flex;align-items:center;gap:10px}
+.mon header h3{font-size:20px;flex:1}
+.lvl{display:flex;align-items:center;gap:8px}
+.lvl input{width:80px;text-align:center;font-weight:700}
+.lvl .btn{width:44px;padding:0}
+.moves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.wk{overflow-x:auto}
+.wk table{border-collapse:collapse;width:100%;font-size:13px}
+.wk th,.wk td{padding:5px 3px;text-align:center;border-bottom:1px solid var(--line)}
+.wk th{font-weight:500;color:var(--mut);max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wk td:first-child{text-align:left}
+.x4{background:var(--red);color:#fff;font-weight:700}.x2{background:color-mix(in srgb,var(--red) 28%,transparent)}
+.xh{background:color-mix(in srgb,var(--grn) 25%,transparent)}.x0{background:#5c6680;color:#fff}
+.hot{color:var(--red);font-weight:700}
+</style>
+<section id="v-team" data-v hidden>
+  <div id="teamlist"></div>
+  <div class="card" id="addteam" hidden></div>
+  <h2 class="h2">Team type weaknesses</h2>
+  <div class="card wk" id="weak"></div>
+  <p class="mut">Red = weak, green = resistant, grey = immune. Abilities like Levitate aren't counted.</p>
+</section>
+
+<style>
+.ms{display:flex;gap:12px;align-items:center}
+.ms .t{flex:1}
+.ms .t b{display:block;font-size:17px}
+.ms .t span{font-size:13px;color:var(--mut)}
+.ms .lv{font-weight:700;font-size:18px;text-align:right;min-width:52px}
+.ms .lv small{display:block;font-size:11px;color:var(--mut);font-weight:500}
+.tick{width:48px;height:48px;border-radius:50%;border:2px solid var(--line);background:transparent;cursor:pointer;flex:none;font-size:22px;font-weight:700;color:transparent}
+.tick[aria-pressed=true]{background:var(--grn);border-color:var(--grn);color:#fff}
+.card.next{border:2px solid var(--acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 20%,transparent)}
+.card.done{opacity:.75}
+details.more summary{cursor:pointer;color:var(--mut);font-size:14px;margin-top:10px;min-height:32px}
+details.more[open] summary{margin-bottom:10px}
+</style>
+<section id="v-gyms" data-v hidden><div id="mslist"></div></section>
+
+<style>
+.grave{border-left:5px solid var(--red)}
+.grave h3{font-size:18px}
+.grave dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:10px 0 0;font-size:14px}
+.grave dt{color:var(--mut)}.grave dd{margin:0}
+.grave q{display:block;font-style:italic;margin-top:10px;color:var(--mut)}
+</style>
+<section id="v-kerkhof" data-v hidden><div id="gravelist"></div></section>
+
+<style>
+.rule{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.rule:first-child{border-top:0}
+.rule .t{flex:1}.rule input{flex:1}.rule .btn{flex:none}.rule .t b{display:block;font-weight:500}.rule .t span{font-size:13px;color:var(--mut)}
+.sw{width:52px;height:32px;border-radius:999px;border:0;background:var(--line);position:relative;cursor:pointer;flex:none;margin-top:2px}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.sw[aria-pressed=true]{background:var(--grn)}.sw[aria-pressed=true]::after{left:24px}
+.run{padding:12px 0;border-top:1px solid var(--line)}.run:first-child{border-top:0}
+.run b{display:block}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+</style>
+<section id="v-meer" data-v hidden>
+  <h2 class="h2" style="margin-top:4px">Rules</h2>
+  <div class="card" id="rules"></div>
+  <h2 class="h2">Attempts</h2>
+  <div class="card" id="runs"></div>
+  <h2 class="h2">Backup</h2>
+  <div class="card">
+    <p class="mut" style="margin-top:0">Save all your data as a file, or restore it from one. Use this to move your run between the claude.ai version and the offline app, and to keep a safe copy.</p>
+    <div class="btns"><button class="btn pri" id="bk">Download backup</button><label class="btn" for="rs" style="display:inline-flex;align-items:center">Restore backup</label></div>
+    <input type="file" id="rs" accept=".json,application/json,text/plain" style="position:absolute;width:1px;height:1px;opacity:0">
+    <details class="more"><summary>Or copy and paste the backup as text</summary>
+      <div class="btns" style="margin-bottom:10px"><button class="btn" id="bkc">Copy backup</button></div>
+      <label class="f"><span>Paste a backup here</span><textarea id="bkt" placeholder="{&quot;app&quot;:&quot;nuzlocke-bd&quot;, …}"></textarea></label>
+      <button class="btn" id="bkp">Restore pasted backup</button>
+    </details>
+    <p class="mut" id="bkmsg"></p>
+  </div>
+  <h2 class="h2">Export</h2>
+  <div class="card">
+    <p class="mut" style="margin-top:0">Download your encounters as a CSV file you can open in Excel.</p>
+    <div class="btns"><button class="btn pri" id="dl">Download CSV</button><button class="btn" id="cp">Copy as text</button></div>
+    <p class="mut" id="exmsg"></p>
+  </div>
+</section>
+</main>
+
+<style>
+#nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);z-index:6}
+#nav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 7px;color:var(--mut);text-decoration:none;font-size:11px;font-weight:500;min-height:56px}
+#nav a svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#nav a[aria-current=page]{color:var(--blue)}
+:root[data-theme=dark] #nav a[aria-current=page]{color:var(--acc)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #nav a[aria-current=page]{color:var(--acc)}}
+</style>
+<nav id="nav" aria-label="Tabs">
+  <a href="#home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Overview</a>
+  <a href="#gebieden"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Areas</a>
+  <a href="#team"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg>Team</a>
+  <a href="#gyms"><svg viewBox="0 0 24 24"><path d="M12 2l8 10-8 10-8-10z"/><path d="M4 12h16"/></svg>Gyms</a>
+  <a href="#kerkhof"><svg viewBox="0 0 24 24"><path d="M6 21V10a6 6 0 0 1 12 0v11z"/><path d="M4 21h16M12 9v6M9.5 11.5h5"/></svg>Graveyard</a>
+  <a href="#meer"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</a>
+</nav>
+
+<style>
+#sheet{position:fixed;inset:0;z-index:10;background:rgba(5,10,30,.55);display:flex;align-items:flex-end;justify-content:center}
+#sheet .pane{background:var(--card);width:100%;max-width:640px;max-height:92vh;overflow-y:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+#sheet h2{font-size:22px;margin-bottom:4px}
+#sheet .sub{color:var(--mut);font-size:14px;margin-bottom:16px}
+.sug{display:flex;flex-wrap:wrap;gap:6px;margin:-8px 0 14px}
+.sug button{min-height:36px;font-size:14px}
+.sec{border-top:1px solid var(--line);padding-top:14px;margin-top:4px}
+.sec h3{font-size:15px;margin-bottom:12px;color:var(--red)}
+.foot{display:flex;gap:10px;position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));background:var(--card);padding:12px 0 4px;margin-top:8px}
+.foot .btn{flex:1}
+#toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:20}
+</style>
+<div id="sheet" hidden><div class="pane" role="dialog" aria-modal="true" id="pane"></div></div>
+<div id="toast" hidden></div>
+
+<script>
+const DEXS="Bulbasaur|b3|1;Ivysaur|b3|1;Venusaur|b3|1;Charmander|9|2;Charmeleon|9|2;Charizard|92|2;Squirtle|a|3;Wartortle|a|3;Blastoise|a|3;Caterpie|6|4;Metapod|6|4;Butterfree|62|4;Weedle|63|5;Kakuna|63|5;Beedrill|63|5;Pidgey|02|6;Pidgeotto|02|6;Pidgeot|02|6;Rattata|0|7;Raticate|0|7;Spearow|02|8;Fearow|02|8;Ekans|3|9;Arbok|3|9;Pikachu|c|10;Raichu|c|10;Sandshrew|4|11;Sandslash|4|11;Nidoran♀|3|12;Nidorina|3|12;Nidoqueen|34|12;Nidoran♂|3|13;Nidorino|3|13;Nidoking|34|13;Clefairy|h|14;Clefable|h|14;Vulpix|9|15;Ninetales|9|15;Jigglypuff|0h|16;Wigglytuff|0h|16;Zubat|32|17;Golbat|32|17;Oddish|b3|18;Gloom|b3|18;Vileplume|b3|18;Paras|6b|19;Parasect|6b|19;Venonat|63|20;Venomoth|63|20;Diglett|4|21;Dugtrio|4|21;Meowth|0|22;Persian|0|22;Psyduck|a|23;Golduck|a|23;Mankey|1|24;Primeape|1|24;Growlithe|9|25;Arcanine|9|25;Poliwag|a|26;Poliwhirl|a|26;Poliwrath|a1|26;Abra|d|27;Kadabra|d|27;Alakazam|d|27;Machop|1|28;Machoke|1|28;Machamp|1|28;Bellsprout|b3|29;Weepinbell|b3|29;Victreebel|b3|29;Tentacool|a3|30;Tentacruel|a3|30;Geodude|54|31;Graveler|54|31;Golem|54|31;Ponyta|9|32;Rapidash|9|32;Slowpoke|ad|33;Slowbro|ad|33;Magnemite|c8|34;Magneton|c8|34;Farfetch’d|02|35;Doduo|02|36;Dodrio|02|36;Seel|a|37;Dewgong|ae|37;Grimer|3|38;Muk|3|38;Shellder|a|39;Cloyster|ae|39;Gastly|73|40;Haunter|73|40;Gengar|73|40;Onix|54|41;Drowzee|d|42;Hypno|d|42;Krabby|a|43;Kingler|a|43;Voltorb|c|44;Electrode|c|44;Exeggcute|bd|45;Exeggutor|bd|45;Cubone|4|46;Marowak|4|46;Hitmonlee|1|47;Hitmonchan|1|47;Lickitung|0|48;Koffing|3|49;Weezing|3|49;Rhyhorn|45|50;Rhydon|45|50;Chansey|0|51;Tangela|b|52;Kangaskhan|0|53;Horsea|a|54;Seadra|a|54;Goldeen|a|55;Seaking|a|55;Staryu|a|56;Starmie|ad|56;Mr. Mime|dh|57;Scyther|62|58;Jynx|ed|59;Electabuzz|c|60;Magmar|9|61;Pinsir|6|62;Tauros|0|63;Magikarp|a|64;Gyarados|a2|64;Lapras|ae|65;Ditto|0|66;Eevee|0|67;Vaporeon|a|67;Jolteon|c|67;Flareon|9|67;Porygon|0|68;Omanyte|5a|69;Omastar|5a|69;Kabuto|5a|70;Kabutops|5a|70;Aerodactyl|52|71;Snorlax|0|72;Articuno|e2|73;Zapdos|c2|74;Moltres|92|75;Dratini|f|76;Dragonair|f|76;Dragonite|f2|76;Mewtwo|d|77;Mew|d|78;Chikorita|b|79;Bayleef|b|79;Meganium|b|79;Cyndaquil|9|80;Quilava|9|80;Typhlosion|9|80;Totodile|a|81;Croconaw|a|81;Feraligatr|a|81;Sentret|0|82;Furret|0|82;Hoothoot|02|83;Noctowl|02|83;Ledyba|62|84;Ledian|62|84;Spinarak|63|85;Ariados|63|85;Crobat|32|17;Chinchou|ac|86;Lanturn|ac|86;Pichu|c|10;Cleffa|h|14;Igglybuff|0h|16;Togepi|h|87;Togetic|h2|87;Natu|d2|88;Xatu|d2|88;Mareep|c|89;Flaaffy|c|89;Ampharos|c|89;Bellossom|b|18;Marill|ah|90;Azumarill|ah|90;Sudowoodo|5|91;Politoed|a|26;Hoppip|b2|92;Skiploom|b2|92;Jumpluff|b2|92;Aipom|0|93;Sunkern|b|94;Sunflora|b|94;Yanma|62|95;Wooper|a4|96;Quagsire|a4|96;Espeon|d|67;Umbreon|g|67;Murkrow|g2|97;Slowking|ad|33;Misdreavus|7|98;Unown|d|99;Wobbuffet|d|100;Girafarig|0d|101;Pineco|6|102;Forretress|68|102;Dunsparce|0|103;Gligar|42|104;Steelix|84|41;Snubbull|h|105;Granbull|h|105;Qwilfish|a3|106;Scizor|68|58;Shuckle|65|107;Heracross|61|108;Sneasel|ge|109;Teddiursa|0|110;Ursaring|0|110;Slugma|9|111;Magcargo|95|111;Swinub|e4|112;Piloswine|e4|112;Corsola|a5|113;Remoraid|a|114;Octillery|a|114;Delibird|e2|115;Mantine|a2|116;Skarmory|82|117;Houndour|g9|118;Houndoom|g9|118;Kingdra|af|54;Phanpy|4|119;Donphan|4|119;Porygon2|0|68;Stantler|0|120;Smeargle|0|121;Tyrogue|1|47;Hitmontop|1|47;Smoochum|ed|59;Elekid|c|60;Magby|9|61;Miltank|0|122;Blissey|0|51;Raikou|c|123;Entei|9|124;Suicune|a|125;Larvitar|54|126;Pupitar|54|126;Tyranitar|5g|126;Lugia|d2|127;Ho-Oh|92|128;Celebi|db|129;Treecko|b|130;Grovyle|b|130;Sceptile|b|130;Torchic|9|131;Combusken|91|131;Blaziken|91|131;Mudkip|a|132;Marshtomp|a4|132;Swampert|a4|132;Poochyena|g|133;Mightyena|g|133;Zigzagoon|0|134;Linoone|0|134;Wurmple|6|135;Silcoon|6|135;Beautifly|62|135;Cascoon|6|135;Dustox|63|135;Lotad|ab|136;Lombre|ab|136;Ludicolo|ab|136;Seedot|b|137;Nuzleaf|bg|137;Shiftry|bg|137;Taillow|02|138;Swellow|02|138;Wingull|a2|139;Pelipper|a2|139;Ralts|dh|140;Kirlia|dh|140;Gardevoir|dh|140;Surskit|6a|141;Masquerain|62|141;Shroomish|b|142;Breloom|b1|142;Slakoth|0|143;Vigoroth|0|143;Slaking|0|143;Nincada|64|144;Ninjask|62|144;Shedinja|67|144;Whismur|0|145;Loudred|0|145;Exploud|0|145;Makuhita|1|146;Hariyama|1|146;Azurill|0h|90;Nosepass|5|147;Skitty|0|148;Delcatty|0|148;Sableye|g7|149;Mawile|8h|150;Aron|85|151;Lairon|85|151;Aggron|85|151;Meditite|1d|152;Medicham|1d|152;Electrike|c|153;Manectric|c|153;Plusle|c|154;Minun|c|155;Volbeat|6|156;Illumise|6|157;Roselia|b3|158;Gulpin|3|159;Swalot|3|159;Carvanha|ag|160;Sharpedo|ag|160;Wailmer|a|161;Wailord|a|161;Numel|94|162;Camerupt|94|162;Torkoal|9|163;Spoink|d|164;Grumpig|d|164;Spinda|0|165;Trapinch|4|166;Vibrava|4f|166;Flygon|4f|166;Cacnea|b|167;Cacturne|bg|167;Swablu|02|168;Altaria|f2|168;Zangoose|0|169;Seviper|3|170;Lunatone|5d|171;Solrock|5d|172;Barboach|a4|173;Whiscash|a4|173;Corphish|a|174;Crawdaunt|ag|174;Baltoy|4d|175;Claydol|4d|175;Lileep|5b|176;Cradily|5b|176;Anorith|56|177;Armaldo|56|177;Feebas|a|178;Milotic|a|178;Castform|0|179;Kecleon|0|180;Shuppet|7|181;Banette|7|181;Duskull|7|182;Dusclops|7|182;Tropius|b2|183;Chimecho|d|184;Absol|g|185;Wynaut|d|100;Snorunt|e|186;Glalie|e|186;Spheal|ea|187;Sealeo|ea|187;Walrein|ea|187;Clamperl|a|188;Huntail|a|188;Gorebyss|a|188;Relicanth|a5|189;Luvdisc|a|190;Bagon|f|191;Shelgon|f|191;Salamence|f2|191;Beldum|8d|192;Metang|8d|192;Metagross|8d|192;Regirock|5|193;Regice|e|194;Registeel|8|195;Latias|fd|196;Latios|fd|197;Kyogre|a|198;Groudon|4|199;Rayquaza|f2|200;Jirachi|8d|201;Deoxys|d|202;Turtwig|b|203;Grotle|b|203;Torterra|b4|203;Chimchar|9|204;Monferno|91|204;Infernape|91|204;Piplup|a|205;Prinplup|a|205;Empoleon|a8|205;Starly|02|206;Staravia|02|206;Staraptor|02|206;Bidoof|0|207;Bibarel|0a|207;Kricketot|6|208;Kricketune|6|208;Shinx|c|209;Luxio|c|209;Luxray|c|209;Budew|b3|158;Roserade|b3|158;Cranidos|5|211;Rampardos|5|211;Shieldon|58|212;Bastiodon|58|212;Burmy|6|213;Wormadam|6b|213;Mothim|62|213;Combee|62|214;Vespiquen|62|214;Pachirisu|c|215;Buizel|a|216;Floatzel|a|216;Cherubi|b|217;Cherrim|b|217;Shellos|a|218;Gastrodon|a4|218;Ambipom|0|93;Drifloon|72|219;Drifblim|72|219;Buneary|0|220;Lopunny|0|220;Mismagius|7|98;Honchkrow|g2|97;Glameow|0|221;Purugly|0|221;Chingling|d|184;Stunky|3g|223;Skuntank|3g|223;Bronzor|8d|224;Bronzong|8d|224;Bonsly|5|91;Mime Jr.|dh|57;Happiny|0|51;Chatot|02|228;Spiritomb|7g|229;Gible|f4|230;Gabite|f4|230;Garchomp|f4|230;Munchlax|0|72;Riolu|1|232;Lucario|18|232;Hippopotas|4|233;Hippowdon|4|233;Skorupi|36|234;Drapion|3g|234;Croagunk|31|235;Toxicroak|31|235;Carnivine|b|236;Finneon|a|237;Lumineon|a|237;Mantyke|a2|116;Snover|be|239;Abomasnow|be|239;Weavile|ge|109;Magnezone|c8|34;Lickilicky|0|48;Rhyperior|45|50;Tangrowth|b|52;Electivire|c|60;Magmortar|9|61;Togekiss|h2|87;Yanmega|62|95;Leafeon|b|67;Glaceon|e|67;Gliscor|42|104;Mamoswine|e4|112;Porygon-Z|0|68;Gallade|d1|140;Probopass|58|147;Dusknoir|7|182;Froslass|e7|186;Rotom|c7|240;Uxie|d|241;Mesprit|d|242;Azelf|d|243;Dialga|8f|244;Palkia|af|245;Heatran|98|246;Regigigas|0|247;Giratina|7f|248;Cresselia|d|249;Phione|a|250;Manaphy|a|250;Darkrai|g|252;Shaymin|b|253;Arceus|0|254";
+const EFFS=["11111h10h111111111", "21hh12h021111h212h", "12111h21h112h11111", "111hhh1h0112111112", "110212h1221h211111", "1h21h121h211112111", "1hhh111hhh1212112h", "0111111211111211h1", "11111211hhh1h12112", "11111h212hh2112h11", "1111221112hh111h11", "11hh22h1hh2h111h11", "11210111112hh11h11", "12121111h1111h1101", "11212111hhh211h211", "11111111h111111210", "1h11111211111211hh", "121h1111hh11111221"];
+
+{
+const TYPES=['Normal','Fighting','Flying','Poison','Ground','Rock','Bug','Ghost','Steel','Fire','Water','Grass','Electric','Psychic','Ice','Dragon','Dark','Fairy'];
+const TCOL=['#9fa19f','#c03028','#81b9ef','#9141cb','#915121','#afa981','#91a119','#704170','#60a1b8','#e62829','#2980ef','#3fa129','#e0b000','#ef4179','#3dcef3','#5060e1','#624d4e','#ef70ef'];
+const DEX=DEXS.split(';').map(s=>{const [n,t,c]=s.split('|');return {n,t1:parseInt(t[0],36),t2:t[1]?parseInt(t[1],36):-1,c:+c}});
+const DMAP=new Map(DEX.map(d=>[d.n.toLowerCase(),d]));
+const EFF=EFFS.map(r=>[...r].map(ch=>({'0':0,'h':.5,'1':1,'2':2})[ch]));
+const LOCS=[["Starter (Lake Verity)","Gift"],["Route 201","Route"],["Lake Verity","Meer"],["Route 202","Route"],["Sandgem Town (water)","Water"],["Route 203","Route"],["Oreburgh Gate","Grot"],["Oreburgh Mine","Grot"],["Route 204 (south)","Route"],["Ravaged Path","Grot"],["Route 204 (north)","Route"],["Floaroma Meadow (Honey Tree)","Overig"],["Route 205 (south)","Route"],["Valley Windworks","Overig"],["Eterna Forest","Bos"],["Old Chateau","Overig"],["Route 205 (north)","Route"],["Route 211 (west)","Route"],["Mt. Coronet","Grot"],["Route 206","Route"],["Wayward Cave","Grot"],["Route 207","Route"],["Route 208","Route"],["Route 209","Route"],["Lost Tower","Overig"],["Solaceon Ruins","Grot"],["Route 210 (south)","Route"],["Route 215","Route"],["Route 214","Route"],["Ruin Maniac Cave","Grot"],["Valor Lakefront","Route"],["Route 213","Route"],["Pastoria City (water)","Water"],["Great Marsh","Overig"],["Route 212 (south)","Route"],["Trophy Garden","Overig"],["Route 212 (north)","Route"],["Route 210 (north)","Route"],["Route 211 (east)","Route"],["Route 218","Route"],["Canalave City (water)","Water"],["Iron Island","Grot"],["Lake Valor","Meer"],["Route 216","Route"],["Route 217","Route"],["Acuity Lakefront","Route"],["Lake Acuity","Meer"],["Route 222","Route"],["Sunyshore City (water)","Water"],["Route 219","Water"],["Route 220","Water"],["Route 221","Route"],["Fuego Ironworks","Overig"],["Route 223","Water"],["Victory Road","Grot"],["Gift: Togepi Egg (from Cynthia)","Gift"],["Gift: Riolu Egg (from Riley)","Gift"],["Gift: Fossil (Oreburgh Mining Museum)","Gift"],["Static: Drifloon (Valley Windworks, Fridays)","Static"],["Static: Dialga (Spear Pillar)","Static"],["Static: Uxie (Lake Acuity)","Static"],["Static: Azelf (Lake Valor)","Static"]];
+const MS=[["Rival (Barry)","Rival","Route 203","","",0,""],["Roark","Gym 1","Oreburgh City","Rock","Coal Badge",14,"Cranidos"],["Commander Mars","Team Galactic","Valley Windworks","","",0,""],["Gardenia","Gym 2","Eterna City","Grass","Forest Badge",22,"Roserade"],["Commander Jupiter","Team Galactic","Galactic Eterna Building","","",0,""],["Maylene","Gym 3","Veilstone City","Fighting","Cobble Badge",30,"Lucario"],["Crasher Wake","Gym 4","Pastoria City","Water","Fen Badge",30,"Floatzel"],["Fantina","Gym 5","Hearthome City","Ghost","Relic Badge",36,"Mismagius"],["Rival (Barry)","Rival","Canalave City","","",0,""],["Byron","Gym 6","Canalave City","Steel","Mine Badge",39,"Bastiodon"],["Candice","Gym 7","Snowpoint City","Ice","Icicle Badge",42,"Abomasnow"],["Saturn & Cyrus","Team Galactic","Galactic HQ (Veilstone)","","",0,""],["Mars & Jupiter, Cyrus","Team Galactic","Spear Pillar","","",0,""],["Volkner","Gym 8","Sunyshore City","Electric","Beacon Badge",49,"Luxray"],["Rival (Barry)","Rival","Pokémon League","","",0,""],["Aaron","Elite Four","Pokémon League","Bug","",57,"Drapion"],["Bertha","Elite Four","Pokémon League","Ground","",59,"Hippowdon"],["Flint","Elite Four","Pokémon League","Fire","",61,"Infernape"],["Lucian","Elite Four","Pokémon League","Psychic","",63,"Bronzong"],["Cynthia","Champion","Pokémon League","Mixed","",66,"Garchomp"]];
+const RULES=[["eerste","First encounter per area",1,"You may only try to catch the first wild Pokémon in each area."],["dood","Fainted = dead",1,"Set its status to Dead and fill in the graveyard."],["bijnaam","Nicknames required",1,"Every Pokémon gets a unique nickname."],["dupes","Dupes clause",1,"If the encounter is an evolution line you already have, you may look for another one. The app warns you."],["shiny","Shiny clause",1,"You may always catch a shiny."],["caps","Level caps",1,"No Pokémon above the ace of the next gym leader, Elite Four member or Cynthia. Exp. Share is always on in BDSP."],["set","Set mode",0,"Battle Style set to Set: no free switch."],["items","No items in battle",0,"No Potions during battles; held items are allowed."],["gift","Gift Pokémon count as encounters",1,"Gifts and eggs count as their own encounter."],["static","Static encounters are separate",1,"Static Pokémon are a separate encounter."],["legend","No legendaries",0,"Don't catch or use legendaries."],["under","Grand Underground: 1 per hideaway",1,"Each hideaway counts as its own area."],["wipe","Whiteout = run over",1,"If your whole team faints, the run is over."],["trade","No trades or HOME",1,"No trading, Mystery Gift or Pokémon from HOME."]];
+const NATURES=["Adamant","Bashful","Bold","Brave","Calm","Careful","Docile","Gentle","Hardy","Hasty","Impish","Jolly","Lax","Lonely","Mild","Modest","Naive","Naughty","Quiet","Quirky","Rash","Relaxed","Sassy","Serious","Timid"];
+const RES=["Gevangen","Gefaald","Dupe-clausule","Overgeslagen"];
+const STAT=["Team","Box","Dood","Vrijgelaten","Daycare"];
+const AREAS=["Route","Grot","Bos","Meer","Water","Stad","Gift","Static","Ondergronds","Overig"];
+const LBL={res:{Gevangen:"Caught",Gefaald:"Failed","Dupe-clausule":"Dupe clause",Overgeslagen:"Skipped"},status:{Dood:"Dead",Vrijgelaten:"Released"},area:{Grot:"Cave",Bos:"Forest",Meer:"Lake",Stad:"City",Ondergronds:"Underground",Overig:"Other"},shiny:{Nee:"No",Ja:"Yes"},result:{Gewonnen:"Won",Gestopt:"Quit"},filter:{Alles:"All",Gevangen:"Caught",Dood:"Dead",Gefaald:"Failed"}};
+const lab=(k,v)=>v?(LBL[k]?.[v]??v):"";
+const PWA=true;
+const VIEWS=["home","gebieden","team","gyms","kerkhof","meer"];
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmtD=s=>s?s.split('-').reverse().join('-'):'';
+const dex=n=>n?DMAP.get(String(n).trim().toLowerCase()):null;
+const tp=i=>i<0?'':`<span class="tp" style="background:${TCOL[i]}">${TYPES[i]}</span>`;
+
+const S={uid:null,cur:1,meta:null,runs:{},enc:{},tab:'home',filter:'Alles',q:'',fresh:false,encFresh:false,mode:'?',edit:null,deferred:false};
+const hot=self.claude?.hot;
+let backend=null,unsubEnc=null,freshRes,freshP=new Promise(r=>freshRes=r);
+
+/* ---------- derived ---------- */
+const rid=()=>'run_'+S.cur;
+const run=()=>S.runs[rid()]||{};
+const msState=i=>(run().ms||{})['m'+i]||{};
+const capOf=i=>MS[i][5]||+msState(i).cap||0;
+function nextMs(){for(let i=0;i<MS.length;i++){if(capOf(i)&&!msState(i).beaten)return i}return -1}
+function encList(){
+  const out=LOCS.map((l,i)=>({...(S.enc['l'+i]||{}),id:'l'+i,loc:l[0],area:l[1],ord:i}));
+  for(const [id,e] of Object.entries(S.enc))if(id[0]==='c')out.push({id,ord:1000,...e});
+  return out.sort((a,b)=>a.ord-b.ord||String(a.id).localeCompare(b.id));
+}
+const form=e=>dex(e.evo)||dex(e.mon);
+function dupeOf(e,id){const d=dex(e.mon);if(!d)return null;const ord=e.ord??1000;
+  return encList().find(o=>o.id!==id&&o.res==='Gevangen'&&dex(o.mon)?.c===d.c&&(o.ord<ord||(o.ord===ord&&o.id<id)))||null}
+function nickClash(nick,id){if(!nick)return null;const n=nick.trim().toLowerCase();return encList().find(o=>o.id!==id&&o.nick&&o.nick.trim().toLowerCase()===n)||null}
+const team=()=>encList().filter(e=>e.res==='Gevangen'&&e.status==='Team');
+const ruleOn=k=>{const r=(run().rules||{})[k];return r===undefined?!!RULES.find(x=>x[0]===k)[2]:!!r};
+function stats(){const l=encList();const c=s=>l.filter(e=>e.res==='Gevangen'&&e.status===s).length;
+  const caught=l.filter(e=>e.res==='Gevangen').length;
+  return {caught,fail:l.filter(e=>e.res==='Gefaald').length,team:c('Team'),box:c('Box')+c('Daycare'),dead:c('Dood'),done:l.filter(e=>e.res).length,total:l.length,
+    badges:MS.filter((m,i)=>m[1].startsWith('Gym')&&msState(i).beaten).length,e4:MS.filter((m,i)=>(m[1]==='Elite Four'||m[1]==='Champion')&&msState(i).beaten).length}}
+
+/* ---------- storage ---------- */
+const Q={};
+async function save(path,body){
+  const q=Q[path]||(Q[path]={busy:false,next:undefined});q.next=body;if(q.busy)return;q.busy=true;
+  if(!path.includes('/enc/'))await freshP;
+  while(q.next!==undefined){const b=q.next;q.next=undefined;
+    try{b===null?await backend.del(path):await backend.set(path,b);setStatus()}
+    catch(e){if(e?.code==='unavailable'){q.next=q.next===undefined?b:q.next;await new Promise(r=>setTimeout(r,800+Math.random()*800))}else{toast(e?.code==='quota_exceeded'?'Storage is full: nothing more could be saved.':'Saving failed. Please try again.');break}}}
+  q.busy=false}
+const encPath=id=>`${S.uid}/${rid()}/enc/${id}`;
+function saveEnc(id,body){if(body===null){const n={...S.enc};delete n[id];S.enc=n}else S.enc={...S.enc,[id]:body};render();save(encPath(id),body)}
+function saveRun(patch){const b={...run(),...patch,n:S.cur};S.runs={...S.runs,[rid()]:b};render();save(`${S.uid}/${rid()}`,b)}
+
+function cloud(db){
+  const root=`data/users/`;
+  return {
+    set:(p,b)=>db.doc(root+p).set(b),
+    del:p=>db.doc(root+p).delete(),
+    watchRoot(cb,err){return db.collection(root+S.uid).onSnapshot(cb,err)},
+    watchEnc(cb,err){return db.collection(`${root}${S.uid}/${rid()}/enc`).onSnapshot(cb,err)},
+    async exportAll(){
+      const docs={},top=await db.collection(root+S.uid).get();let max=S.cur;
+      for(const d of top.docs){docs[d.id]=d.data();const m=/^run_(\d+)$/.exec(d.id);if(m)max=Math.max(max,+m[1])}
+      for(let n=1;n<=max;n++){const enc=await db.collection(`${root}${S.uid}/run_${n}/enc`).get();for(const x of enc.docs)docs[`run_${n}/enc/${x.id}`]=x.data()}
+      return docs},
+    async importAll(docs,prog){
+      const top=await db.collection(root+S.uid).get();let max=S.cur;const old=[];
+      for(const d of top.docs){old.push(d.id);const m=/^run_(\d+)$/.exec(d.id);if(m)max=Math.max(max,+m[1])}
+      for(let n=1;n<=max;n++){const enc=await db.collection(`${root}${S.uid}/run_${n}/enc`).get();for(const x of enc.docs)old.push(`run_${n}/enc/${x.id}`)}
+      const dels=old.filter(p=>!(p in docs)),sets=Object.keys(docs).sort((a,b)=>(a==='meta')-(b==='meta'));const tot=dels.length+sets.length;let i=0;
+      for(const p of dels){await retry(()=>db.doc(root+S.uid+'/'+p).delete());prog(++i,tot)}
+      for(const p of sets){await retry(()=>db.doc(root+S.uid+'/'+p).set(docs[p]));prog(++i,tot)}
+    }
+  }
+}
+async function retry(f){for(let k=0;;k++){try{return await f()}catch(e){if(k>=4||!['unavailable','resource_exhausted'].includes(e?.code))throw e;await new Promise(r=>setTimeout(r,600*(k+1)+Math.random()*400))}}}
+function local(){
+  let all={};try{all=JSON.parse(localStorage.getItem('nzbd')||'{}')}catch(e){}
+  const persist=()=>{try{localStorage.setItem('nzbd',JSON.stringify(all))}catch(e){}};
+  const subs=[];
+  const snap=pre=>{const docs=Object.entries(all).filter(([p])=>p.startsWith(pre)&&!p.slice(pre.length).includes('/')).map(([p,b])=>({id:p.slice(pre.length),exists:true,data:()=>b}));return {docs,metadata:{fromCache:false}}};
+  const fire=()=>subs.forEach(s=>s.cb(snap(s.pre())));
+  return {
+    set:async(p,b)=>{all[p]=b;persist();fire()},
+    del:async p=>{delete all[p];persist();fire()},
+    watchRoot(cb){const s={pre:()=>S.uid+'/',cb};subs.push(s);cb(snap(s.pre()));return()=>subs.splice(subs.indexOf(s),1)},
+    watchEnc(cb){const s={pre:()=>`${S.uid}/${rid()}/enc/`,cb};subs.push(s);cb(snap(s.pre()));return()=>subs.splice(subs.indexOf(s),1)},
+    async exportAll(){const docs={},pre=S.uid+'/';for(const [p,b] of Object.entries(all))if(p.startsWith(pre))docs[p.slice(pre.length)]=b;return docs},
+    async importAll(docs){const pre=S.uid+'/';for(const p of Object.keys(all))if(p.startsWith(pre))delete all[p];for(const [p,b] of Object.entries(docs))all[pre+p]=b;persist();fire()}
+  }
+}
+function setStatus(t){
+  const el=$('status');
+  if(t){el.textContent=t;return}
+  if(S.mode==='local')el.textContent=PWA?'Saved on this device · works offline':'Saved in this browser only';
+  else if(!S.fresh)el.textContent='Connecting to your storage…';
+  else el.textContent='Saved to your private storage · visible on all your devices';
+}
+function subEnc(){
+  unsubEnc?.();S.encFresh=false;
+  unsubEnc=backend.watchEnc(s=>{const m={};for(const d of s.docs)m[d.id]=d.data();S.enc=m;if(!s.metadata.fromCache)S.encFresh=true;render()},
+    e=>{setStatus('Encounters could not be loaded.')});
+}
+async function boot(){
+  let db=null,user=null;
+  try{[db,user]=await Promise.all([self.claude?.use?.('db')??null,self.claude?.use?.('user')??null])}catch(e){}
+  const uid=user?await user.id().catch(()=>null):null;
+  if(db&&uid){S.mode='cloud';S.uid=uid;backend=cloud(db)}
+  else{S.mode='local';S.uid='me';backend=local();S.fresh=true;freshRes()}
+  const timer=setTimeout(()=>{if(!S.fresh)setStatus('Your storage can\'t be reached yet. What you see may be out of date.')},10000);
+  let lastCur=null;
+  backend.watchRoot(s=>{
+    const runs={};let meta=null;
+    for(const d of s.docs){if(d.id==='meta')meta=d.data();else if(d.id.startsWith('run_'))runs[d.id]=d.data()}
+    S.meta=meta;S.runs=runs;S.cur=meta?.current||1;
+    if(!s.metadata.fromCache&&!S.fresh){S.fresh=true;clearTimeout(timer);freshRes()}
+    if(S.cur!==lastCur){lastCur=S.cur;subEnc()}
+    setStatus();render();
+  },e=>{clearTimeout(timer);setStatus('Your storage can\'t be reached. Changes may not be saved.');S.fresh=true;freshRes()});
+}
+
+/* ---------- render ---------- */
+function render(){
+  const a=document.activeElement,v=$('v-'+S.tab);
+  if(a&&v&&v.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){S.deferred=true;renderHeader();return}
+  S.deferred=false;renderHeader();
+  ({home:rHome,gebieden:rEnc,team:rTeam,gyms:rGyms,kerkhof:rGrave,meer:rMore})[S.tab]();
+}
+function renderHeader(){
+  const r=run();$('sub').textContent=(r.name?r.name+' · ':'')+'Attempt '+S.cur;
+  const i=nextMs();$('hcap').innerHTML=`<span>LEVEL CAP</span><b>${i<0?'–':capOf(i)}</b>`;
+}
+function rHome(){
+  const i=nextMs(),st=stats();
+  const bd=MS.map((m,j)=>[m,j]).filter(([m])=>m[1].startsWith('Gym')).map(([m,j])=>`<div class="bdg${msState(j).beaten?' on':''}" title="${esc(m[4])}">${m[1].slice(4)}</div>`).join('');
+  $('hero').innerHTML=i<0?`<div><div class="mut">All battles won</div><h2>Champion!</h2><div class="mut">Congratulations on your run.</div></div><div class="big">★</div><div class="badges">${bd}</div>`
+   :`<div><div class="mut">Next opponent</div><h2>${esc(MS[i][0])}</h2><div class="mut">${esc(MS[i][1])} · ${esc(MS[i][2])}${MS[i][6]?' · ace '+esc(MS[i][6]):''}</div></div>
+     <div style="text-align:right"><div class="mut">level cap</div><div class="big">${capOf(i)}</div></div>
+     <div class="badges">${bd}</div><div class="mut" style="grid-column:1/-1">${st.badges}/8 badges · ${st.e4}/5 Elite Four + Champion</div>`;
+  const surv=st.caught?Math.round((st.team+st.box)/st.caught*100)+'%':'–';
+  $('stats').innerHTML=[['Caught',st.caught],['Failed',st.fail],['Dead',st.dead],['In team',st.team],['In box',st.box],['Survival',surv]].map(([k,v])=>`<div class="stat"><b${k==='Dead'&&v?' style="color:var(--red)"':''}>${v}</b><span>${k}</span></div>`).join('');
+  const t=team(),cap=i<0?0:capOf(i);
+  $('miniteam').innerHTML=t.length?t.map(e=>{const f=form(e);const lv=e.cl||e.lvl;return `<div class="mini"><b>${esc(e.nick||f?.n||'?')}<br><span class="mut">${esc(f?.n||e.mon)}</span></b><span>${f?tp(f.t1)+tp(f.t2):''}</span><span${cap&&lv>cap?' class="hot"':''}>${lv?'Lv '+esc(lv):''}</span></div>`}).join('')
+    :'<p class="mut" style="margin:0">No team yet. Set a caught Pokémon\'s status to Team.</p>';
+  const r=run();for(const el of document.querySelectorAll('#runinfo [data-rk]'))if(el!==document.activeElement)el.value=r[el.dataset.rk]||'';
+}
+function encLine(e){
+  if(!e.res)return {sub:'Not done yet',pill:''};
+  if(e.res!=='Gevangen')return {sub:e.mon||'',pill:`<span class="pill p-grey">${esc(lab('res',e.res))}</span>`};
+  const f=form(e);return {sub:[e.nick,f?.n||e.mon].filter(Boolean).join(' · '),pill:e.status?`<span class="pill p-${['Team','Box','Dood'].includes(e.status)?e.status:'grey'}">${esc(lab('status',e.status))}</span>`:''};
+}
+function rEnc(){
+  const F=['Alles','Open','Gevangen','Team','Box','Dood','Gefaald'];
+  $('filters').innerHTML=F.map(f=>`<button class="chip" data-f="${f}" aria-pressed="${S.filter===f}">${lab('filter',f)}</button>`).join('');
+  const q=S.q.trim().toLowerCase();
+  const l=encList().filter(e=>{
+    if(S.filter==='Open'&&e.res)return false;
+    if(S.filter==='Gevangen'&&e.res!=='Gevangen')return false;
+    if(['Team','Box','Dood'].includes(S.filter)&&(e.res!=='Gevangen'||e.status!==S.filter))return false;
+    if(S.filter==='Gefaald'&&e.res!=='Gefaald')return false;
+    return !q||[e.loc,e.mon,e.evo,e.nick].some(x=>x&&String(x).toLowerCase().includes(q))});
+  const pos=new Map(encList().map((e,i)=>[e.id,i+1]));
+  $('enc-list').innerHTML=l.length?l.map(e=>{const {sub,pill}=encLine(e);return `<button class="row-btn${e.status==='Dood'?' dead':''}" data-e="${esc(e.id)}"><span class="n">${pos.get(e.id)}</span><span class="t"><b>${esc(e.loc)}</b><span>${esc(sub)}</span></span>${pill}</button>`}).join('')
+    :'<p class="mut" style="padding:16px;margin:0">Nothing found.</p>';
+}
+function rTeam(){
+  const t=team(),i=nextMs(),cap=i<0?0:capOf(i);
+  $('teamlist').innerHTML=(t.length>6?`<div class="warn">You have ${t.length} Pokémon set to Team; the limit is 6.</div>`:'')+(t.length?t.map(e=>{const f=form(e),lv=e.cl||e.lvl||'',over=cap&&+lv>cap;
+    return `<div class="card mon" data-id="${esc(e.id)}"><header><h3>${esc(e.nick||f?.n||'?')}</h3><span>${f?tp(f.t1)+tp(f.t2):''}</span></header>
+    <div class="mut">${esc(f?.n||e.mon)}${e.nature?' · '+esc(e.nature):''}${e.ability?' · '+esc(e.ability):''}</div>
+    <div class="lvl"><button class="btn" data-lv="-1" aria-label="Level down">−</button><input id="lv-${esc(e.id)}" type="number" inputmode="numeric" min="1" max="100" value="${esc(lv)}" data-tf="cl" aria-label="Current level"><button class="btn" data-lv="1" aria-label="Level up">+</button>
+    <span class="pill ${over?'p-Dood':'p-Team'}">${cap?(over?'Over cap '+cap:'Cap '+cap+' OK'):'No cap'}</span></div>
+    <label class="f" style="margin:0"><span>Held item</span><input id="it-${esc(e.id)}" data-tf="item" value="${esc(e.item||'')}"></label>
+    <div class="moves">${[1,2,3,4].map(k=>`<input id="m${k}-${esc(e.id)}" data-tf="m${k}" placeholder="Move ${k}" value="${esc(e['m'+k]||'')}" aria-label="Move ${k}">`).join('')}</div>
+    <div class="btns"><button class="btn ghost" data-tobox>To box</button><button class="btn ghost" data-open>Details</button></div></div>`}).join('')
+    :'<div class="card"><p class="mut" style="margin:0">Nobody on your team yet.</p></div>');
+  const box=encList().filter(e=>e.res==='Gevangen'&&(e.status==='Box'||!e.status));
+  const at=$('addteam');at.hidden=t.length>=6||!box.length;
+  if(!at.hidden)at.innerHTML=`<label class="f" style="margin:0"><span>Move from box to team</span><select id="pick"><option value="">Choose a Pokémon…</option>${box.map(e=>`<option value="${esc(e.id)}">${esc(e.nick||e.mon)} (${esc(form(e)?.n||e.mon||'?')})</option>`).join('')}</select></label>`;
+  if(!t.length){$('weak').innerHTML='<p class="mut" style="margin:0">Add team members to see their weaknesses.</p>';return}
+  const mons=t.slice(0,6).map(e=>({nick:e.nick||form(e)?.n||'?',f:form(e)}));
+  const cell=m=>m===4?'<td class="x4">4×</td>':m===2?'<td class="x2">2×</td>':m===.5?'<td class="xh">½</td>':m===.25?'<td class="xh">¼</td>':m===0?'<td class="x0">0</td>':'<td></td>';
+  $('weak').innerHTML=`<table><thead><tr><th style="text-align:left">Attack</th>${mons.map(m=>`<th>${esc(m.nick)}</th>`).join('')}<th>Weak</th></tr></thead><tbody>${TYPES.map((T,a)=>{
+    const ms=mons.map(m=>m.f?EFF[a][m.f.t1]*(m.f.t2<0?1:EFF[a][m.f.t2]):null);const w=ms.filter(x=>x>1).length;
+    return `<tr><td>${tp(a)}</td>${ms.map(x=>x===null?'<td>?</td>':cell(x)).join('')}<td class="${w>=3?'hot':''}">${w||''}</td></tr>`}).join('')}</tbody></table>`;
+}
+function rGyms(){
+  const nx=nextMs();
+  $('mslist').innerHTML=MS.map((m,i)=>{const s=msState(i),cap=capOf(i);
+    return `<div class="card ${i===nx?'next':''} ${s.beaten?'done':''}" data-m="${i}"><div class="ms">
+    <button class="tick" data-tick aria-pressed="${!!s.beaten}" aria-label="${esc(m[0])} defeated">✓</button>
+    <div class="t"><b>${esc(m[0])}</b><span>${esc(m[1])} · ${esc(m[2])}${m[3]?' · '+esc(m[3]):''}${s.date?' · '+fmtD(s.date):''}</span></div>
+    <div class="lv">${cap||'–'}<small>${m[6]?esc(m[6]):'cap'}</small></div></div>
+    <details class="more"><summary>Details${s.team?' · team: '+esc(s.team):''}</summary>
+      ${MS[i][5]?'':`<label class="f"><span>Custom level cap (optional)</span><input id="mc-${i}" type="number" inputmode="numeric" data-mf="cap" value="${esc(s.cap||'')}"></label>`}
+      <div class="grid2"><label class="f"><span>Deaths in this battle</span><input id="md-${i}" type="number" inputmode="numeric" data-mf="deaths" value="${esc(s.deaths||'')}"></label>
+      <label class="f"><span>Date</span><input id="mt-${i}" type="date" data-mf="date" value="${esc(s.date||'')}"></label></div>
+      <label class="f"><span>Team used</span><input id="mu-${i}" data-mf="team" value="${esc(s.team||'')}"></label>
+      <label class="f" style="margin:0"><span>Notes</span><textarea id="mn-${i}" data-mf="notes">${esc(s.notes||'')}</textarea></label>
+    </details></div>`}).join('');
+}
+function rGrave(){
+  const d=encList().filter(e=>e.res==='Gevangen'&&e.status==='Dood');
+  $('gravelist').innerHTML=d.length?d.map(e=>{const f=form(e),x=e.death||{};const rows=[['Fell at',x.where],['Killed by',x.by],['Opponent',x.foe],['Move',x.move],['Level',x.lvl],['Date',fmtD(x.date)],['What went wrong',x.what]].filter(r=>r[1]);
+    return `<div class="card grave"><h3>${esc(e.nick||f?.n||'?')} <span class="mut" style="font-weight:400">· ${esc(f?.n||e.mon)} · ${esc(e.loc)}</span></h3>
+    ${rows.length?`<dl>${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>`:'<p class="mut">No details yet.</p>'}
+    ${x.epitaph?`<q>${esc(x.epitaph)}</q>`:''}<div class="btns" style="margin-top:12px"><button class="btn ghost" data-e="${esc(e.id)}">Edit</button></div></div>`}).join('')
+    :'<div class="card"><p class="mut" style="margin:0">Nobody has fallen yet. Keep it that way!</p></div>';
+}
+function rMore(){
+  const cr=run().customRules||[];
+  $('rules').innerHTML=RULES.map(r=>`<div class="rule"><div class="t"><b>${esc(r[1])}</b><span>${esc(r[3])}</span></div><button class="sw" data-rule="${r[0]}" aria-pressed="${ruleOn(r[0])}" aria-label="${esc(r[1])}"></button></div>`).join('')
+   +cr.map((t,i)=>`<div class="rule"><div class="t"><b>${esc(t)}</b><span>Custom rule</span></div><button class="btn ghost" data-delrule="${i}" aria-label="Remove rule">✕</button></div>`).join('')
+   +`<div class="rule"><input id="newrule" placeholder="Add a custom rule"><button class="btn" id="addrule">Add</button></div>`;
+  const list=Object.entries(S.runs).map(([k,v])=>({k,...v})).filter(r=>r.k!==rid()).sort((a,b)=>(b.n||0)-(a.n||0));
+  const st=stats();
+  $('runs').innerHTML=`<div class="run"><b>Attempt ${S.cur} · in progress</b><span class="mut">${st.badges} badges · ${st.caught} caught · ${st.dead} deaths</span>
+    <div class="btns" style="margin-top:10px"><button class="btn red" id="endrun">End run</button></div></div>`
+   +list.map(r=>`<div class="run"><b>Attempt ${esc(r.n)} · ${esc(lab('result',r.result)||'Ended')}</b><span class="mut">${[r.name,r.sum?r.sum.badges+' badges':'',r.sum?r.sum.dead+' deaths':'',r.sum?.furthest?'furthest: '+r.sum.furthest:'',fmtD(r.end)].filter(Boolean).map(esc).join(' · ')}</span>
+     ${r.cause?`<div>${esc(r.cause)}</div>`:''}${r.mvp?`<div class="mut">MVP: ${esc(r.mvp)}</div>`:''}</div>`).join('');
+}
+
+/* ---------- encounter editor ---------- */
+function openEnc(id,draft){
+  const base=encList().find(e=>e.id===id)||{id,loc:'',area:'Route',ord:1000};
+  S.edit={kind:'enc',id,d:draft||JSON.parse(JSON.stringify(base))};drawEnc();
+}
+function chipRow(name,opts,val){return `<div class="chips" data-chip="${name}">${opts.map(o=>`<button type="button" class="chip" data-v="${esc(o)}" aria-pressed="${val===o}">${esc(lab(name,o))}</button>`).join('')}</div>`}
+function drawEnc(focusId){
+  const {id,d}=S.edit,custom=id[0]==='c',x=d.death||{};
+  $('pane').innerHTML=`<h2>${esc(d.loc||'New area')}</h2><div class="sub">${esc(lab('area',d.area))}</div>
+  ${custom?`<div class="grid2"><label class="f"><span>Area name</span><input id="e-loc" data-k="loc" value="${esc(d.loc||'')}"></label><label class="f"><span>Type</span><select id="e-area" data-k="area">${AREAS.map(a=>`<option value="${a}"${d.area===a?' selected':''}>${lab('area',a)}</option>`).join('')}</select></label></div>`:''}
+  <div class="f"><span>Result</span>${chipRow('res',RES,d.res)}</div>
+  <label class="f"><span>Pokémon${d.res&&d.res!=='Gevangen'?' (optional)':''}</span><input id="e-mon" data-k="mon" value="${esc(d.mon||'')}" autocomplete="off" placeholder="E.g. Starly"></label>
+  <div class="sug" id="sug-mon"></div>
+  <div id="w-mon"></div>
+  ${d.res==='Gevangen'?`
+  <div id="w-types"></div>
+  <div class="grid2"><label class="f"><span>Nickname</span><input id="e-nick" data-k="nick" value="${esc(d.nick||'')}"></label>
+  <label class="f"><span>Level caught</span><input id="e-lvl" data-k="lvl" type="number" inputmode="numeric" value="${esc(d.lvl||'')}"></label></div>
+  <div id="w-nick"></div>
+  <div class="f"><span>Status</span>${chipRow('status',STAT,d.status)}</div>
+  <div class="f"><span>Gender</span>${chipRow('gender',['♂','♀','–'],d.gender)}</div>
+  <div class="grid2"><label class="f"><span>Nature</span><select id="e-nat" data-k="nature"><option value=""></option>${NATURES.map(n=>`<option${d.nature===n?' selected':''}>${n}</option>`).join('')}</select></label>
+  <label class="f"><span>Ability</span><input id="e-ab" data-k="ability" value="${esc(d.ability||'')}"></label></div>
+  <label class="f"><span>Evolved into</span><input id="e-evo" data-k="evo" value="${esc(d.evo||'')}" autocomplete="off" placeholder="Only after evolving"></label>
+  <div class="sug" id="sug-evo"></div>
+  <div class="grid2"><label class="f"><span>Date</span><input id="e-date" data-k="date" type="date" value="${esc(d.date||'')}"></label>
+  <div class="f"><span>Shiny</span>${chipRow('shiny',['Nee','Ja'],d.shiny||'Nee')}</div></div>
+  ${d.status==='Dood'?`<div class="sec"><h3>Graveyard</h3>
+    <div class="grid2"><label class="f"><span>Fell at (place/battle)</span><input id="x-where" data-x="where" value="${esc(x.where||'')}"></label>
+    <label class="f"><span>Killed by</span><input id="x-by" data-x="by" value="${esc(x.by||'')}" placeholder="E.g. Gardenia"></label>
+    <label class="f"><span>Opponent's Pokémon</span><input id="x-foe" data-x="foe" value="${esc(x.foe||'')}"></label>
+    <label class="f"><span>Move</span><input id="x-move" data-x="move" value="${esc(x.move||'')}"></label>
+    <label class="f"><span>Level at death</span><input id="x-lvl" data-x="lvl" type="number" inputmode="numeric" value="${esc(x.lvl||'')}"></label>
+    <label class="f"><span>Date</span><input id="x-date" data-x="date" type="date" value="${esc(x.date||'')}"></label></div>
+    <label class="f"><span>What went wrong?</span><textarea id="x-what" data-x="what">${esc(x.what||'')}</textarea></label>
+    <label class="f"><span>Epitaph</span><input id="x-ep" data-x="epitaph" value="${esc(x.epitaph||'')}"></label></div>`:''}
+  `:''}
+  <label class="f"><span>Notes</span><textarea id="e-notes" data-k="notes">${esc(d.notes||'')}</textarea></label>
+  <div class="foot"><button class="btn ghost" id="e-cancel">Cancel</button>${S.enc[id]?`<button class="btn ghost" id="e-clear">${custom?'Delete':'Clear'}</button>`:''}<button class="btn pri" id="e-save">Save</button></div>`;
+  $('sheet').hidden=false;document.body.style.overflow='hidden';updWarn();
+  if(focusId){const el=$(focusId);if(el){el.focus();const n=el.value.length;try{el.setSelectionRange(n,n)}catch(e){}}}
+  else $('pane').scrollTop=0;
+  hot?.snapshot(snapState);
+}
+function updWarn(){
+  const {id,d}=S.edit,f=form(d),dup=d.res==='Gevangen'&&ruleOn('dupes')?dupeOf(d,id):null,nc=d.res==='Gevangen'?nickClash(d.nick,id):null;
+  const set=(i,h)=>{const el=$(i);if(el&&el.innerHTML!==h)el.innerHTML=h};
+  set('w-mon',(d.mon&&!dex(d.mon)?'<div class="warn">Unknown name. Pick a name from the suggestions.</div>':'')+(dup?`<div class="warn">⚠ Dupe: you already have a ${esc(dex(dup.mon)?.n)} from this evolution line (${esc(dup.loc)}). With the dupes clause you may look for another encounter.</div>`:''));
+  set('w-types',f?`<div style="margin:-6px 0 14px">${tp(f.t1)}${tp(f.t2)}</div>`:'');
+  set('w-nick',nc?`<div class="warn">⚠ You already used this nickname (${esc(nc.loc)}).</div>`:'');
+}
+function sugg(which){
+  const v=(S.edit.d[which]||'').trim().toLowerCase(),box=$('sug-'+which);if(!box)return;
+  if(!v||dex(v)){box.innerHTML='';return}
+  const m=DEX.filter(d=>d.n.toLowerCase().startsWith(v)).concat(DEX.filter(d=>!d.n.toLowerCase().startsWith(v)&&d.n.toLowerCase().includes(v))).slice(0,6);
+  box.innerHTML=m.map(d=>`<button type="button" class="chip" data-pick="${which}" data-v="${esc(d.n)}">${esc(d.n)}</button>`).join('');
+}
+function closeSheet(){S.edit=null;$('sheet').hidden=true;document.body.style.overflow='';hot?.snapshot(snapState);if(S.deferred)render()}
+function clean(d){const o={};for(const [k,v] of Object.entries(d)){if(k==='id'||v===''||v==null)continue;if(k==='death'){const x=clean(v);if(Object.keys(x).length)o.death=x;continue}o[k]=typeof v==='string'?v.trim():v}return o}
+function saveEdit(){
+  const {id,d}=S.edit;
+  if(id[0]==='c'&&!d.loc?.trim()){toast('Give the area a name.');return}
+  const b=clean(d);
+  if(b.res!=='Gevangen'){for(const k of ['nick','lvl','status','gender','nature','ability','evo','shiny','death','cl','item','m1','m2','m3','m4'])delete b[k]}
+  if(b.status!=='Dood')delete b.death;
+  if(b.shiny==='Nee')delete b.shiny;
+  if(b.mon){const x=dex(b.mon);if(x)b.mon=x.n}if(b.evo){const x=dex(b.evo);if(x)b.evo=x.n}
+  const keys=Object.keys(b).filter(k=>!['loc','area','ord'].includes(k));
+  if(id[0]!=='c'&&!keys.length){if(S.enc[id])saveEnc(id,null);closeSheet();return}
+  if(b.status==='Team'&&S.enc[id]?.status!=='Team'&&team().length>=6)toast('Heads up: you now have more than 6 Pokémon on Team.');
+  saveEnc(id,b);closeSheet();toast('Saved');
+}
+
+/* ---------- other sheets ---------- */
+function openEnd(draft){
+  S.edit={kind:'end',d:draft||{result:'Wipe'}};drawEnd();
+}
+function drawEnd(){
+  const d=S.edit.d,caught=encList().filter(e=>e.res==='Gevangen');
+  $('pane').innerHTML=`<h2>End attempt ${S.cur}</h2><div class="sub">The summary goes into your attempts. Then you start a fresh attempt ${S.cur+1}; this attempt's data stays saved.</div>
+  <div class="f"><span>Result</span>${chipRow('result',['Gewonnen','Wipe','Gestopt'],d.result)}</div>
+  <label class="f"><span>Cause / how it ended</span><textarea id="r-cause" data-r="cause">${esc(d.cause||'')}</textarea></label>
+  <label class="f"><span>MVP</span><select id="r-mvp" data-r="mvp"><option value=""></option>${caught.map(e=>`<option${d.mvp===(e.nick||e.mon)?' selected':''}>${esc(e.nick||e.mon)}</option>`).join('')}</select></label>
+  <div class="foot"><button class="btn ghost" id="e-cancel">Cancel</button><button class="btn red" id="r-ok">End run</button></div>`;
+  $('sheet').hidden=false;document.body.style.overflow='hidden';hot?.snapshot(snapState);
+}
+async function endRun(){
+  const d=S.edit.d,st=stats(),last=[...MS.keys()].filter(i=>msState(i).beaten).pop();
+  saveRun({result:d.result,cause:d.cause||'',mvp:d.mvp||'',end:today(),sum:{badges:st.badges,dead:st.dead,caught:st.caught,furthest:last===undefined?'':MS[last][0]}});
+  const nm={...(S.meta||{}),current:S.cur+1};S.meta=nm;
+  closeSheet();await save(`${S.uid}/meta`,nm);toast('New attempt started. Good luck!');
+}
+function addLoc(){const id='c'+Date.now().toString(36);S.edit={kind:'enc',id,d:{loc:'',area:'Route',ord:1000}};drawEnc('e-loc')}
+
+/* ---------- events ---------- */
+function go(){const h=location.hash.slice(1);S.tab=VIEWS.includes(h)?h:'home';
+  for(const v of document.querySelectorAll('[data-v]'))v.hidden=v.id!=='v-'+S.tab;
+  for(const a of $('nav').querySelectorAll('a'))a.setAttribute('aria-current',a.getAttribute('href')==='#'+S.tab?'page':'false');
+  window.scrollTo(0,0);render();hot?.snapshot(snapState)}
+addEventListener('hashchange',go);
+document.addEventListener('focusout',()=>setTimeout(()=>{if(S.deferred&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||''))render()},0));
+
+$('runinfo').addEventListener('change',e=>{const k=e.target.dataset.rk;if(k&&e.target.value!==(run()[k]||''))saveRun({[k]:e.target.value})});
+$('filters').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){S.filter=b.dataset.f;rEnc()}});
+$('q').addEventListener('input',e=>{S.q=e.target.value;const a=$('enc-list');a.innerHTML='';rEnc()});
+$('enc-list').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(b)openEnc(b.dataset.e)});
+$('gravelist').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(b)openEnc(b.dataset.e)});
+$('addloc').addEventListener('click',addLoc);
+
+$('teamlist').addEventListener('click',e=>{const c=e.target.closest('[data-id]');if(!c)return;const id=c.dataset.id,cur=S.enc[id];if(!cur)return;
+  const lv=e.target.closest('[data-lv]');
+  if(lv){const n=Math.max(1,Math.min(100,(+(cur.cl||cur.lvl)||0)+ +lv.dataset.lv));saveEnc(id,{...cur,cl:n});return}
+  if(e.target.closest('[data-tobox]')){saveEnc(id,{...cur,status:'Box'});toast((cur.nick||cur.mon)+' is now in the box');return}
+  if(e.target.closest('[data-open]'))openEnc(id)});
+$('teamlist').addEventListener('change',e=>{const k=e.target.dataset.tf,c=e.target.closest('[data-id]');if(!k||!c)return;const id=c.dataset.id,cur=S.enc[id];if(!cur)return;
+  let v=e.target.value.trim();if(k==='cl')v=v?Math.max(1,Math.min(100,+v)):'';
+  const b={...cur};if(v==='')delete b[k];else b[k]=v;saveEnc(id,b)});
+$('addteam').addEventListener('change',e=>{if(e.target.id!=='pick'||!e.target.value)return;const id=e.target.value,cur=S.enc[id];if(cur){e.target.blur();saveEnc(id,{...cur,status:'Team'})}});
+
+$('mslist').addEventListener('click',e=>{const t=e.target.closest('[data-tick]');if(!t)return;const i=+t.closest('[data-m]').dataset.m,s=msState(i);
+  const ms={...(run().ms||{})};
+  ms['m'+i]=s.beaten?{...s,beaten:false}:{...s,beaten:true,date:s.date||today(),team:s.team||team().map(x=>x.nick||x.mon).join(', ')};
+  saveRun({ms});if(!s.beaten)toast(MS[i][0]+' defeated!')});
+$('mslist').addEventListener('change',e=>{const k=e.target.dataset.mf;if(!k)return;const i=+e.target.closest('[data-m]').dataset.m;
+  const ms={...(run().ms||{})},s={...msState(i)};const v=e.target.value.trim();if(v==='')delete s[k];else s[k]=v;ms['m'+i]=s;saveRun({ms})});
+
+$('rules').addEventListener('click',e=>{const s=e.target.closest('[data-rule]');
+  if(s){const k=s.dataset.rule;saveRun({rules:{...(run().rules||{}),[k]:!ruleOn(k)}});return}
+  const d=e.target.closest('[data-delrule]');if(d){const cr=[...(run().customRules||[])];cr.splice(+d.dataset.delrule,1);saveRun({customRules:cr});return}
+  if(e.target.id==='addrule'){const v=$('newrule').value.trim();if(v){$('newrule').value='';saveRun({customRules:[...(run().customRules||[]),v]})}}});
+$('runs').addEventListener('click',e=>{if(e.target.id==='endrun')openEnd()});
+
+$('pane').addEventListener('click',e=>{
+  const ed=S.edit;if(!ed)return;
+  const pk=e.target.closest('[data-pick]');if(pk){ed.d[pk.dataset.pick]=pk.dataset.v;drawEnc(pk.dataset.pick==='mon'&&ed.d.res==='Gevangen'?'e-nick':undefined);return}
+  const ch=e.target.closest('[data-chip] .chip');
+  if(ch){const name=ch.parentElement.dataset.chip,v=ch.dataset.v;
+    if(ed.kind==='end'){ed.d[name]=v;drawEnd();return}
+    ed.d[name]=ed.d[name]===v&&name!=='shiny'?'':v;
+    if(name==='status'&&v==='Dood'&&ed.d.status==='Dood'){ed.d.death={date:today(),...(ed.d.death||{})}}
+    if(name==='res'&&v==='Gevangen'&&!ed.d.date)ed.d.date=today();
+    if(name==='res'&&v==='Gevangen'&&!ed.d.status)ed.d.status=team().length<6?'Team':'Box';
+    const top=$('pane').scrollTop;drawEnc();$('pane').scrollTop=top;return}
+  if(e.target.id==='e-cancel')closeSheet();
+  else if(e.target.id==='e-save')saveEdit();
+  else if(e.target.id==='e-clear'){saveEnc(ed.id,null);closeSheet();toast('Cleared')}
+  else if(e.target.id==='r-ok')endRun();
+  else if(e.target.id==='i-ok')doImport();
+});
+$('pane').addEventListener('input',e=>{
+  const ed=S.edit;if(!ed)return;const t=e.target;
+  if(ed.kind==='end'){if(t.dataset.r)ed.d[t.dataset.r]=t.value;hot?.snapshot(snapState);return}
+  if(t.dataset.k){ed.d[t.dataset.k]=t.value;if(t.dataset.k==='mon'||t.dataset.k==='evo')sugg(t.dataset.k);if(/^(mon|evo|nick)$/.test(t.dataset.k))updWarn()}
+  if(t.dataset.x){ed.d.death={...(ed.d.death||{}),[t.dataset.x]:t.value}}
+  hot?.snapshot(snapState);
+});
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&S.edit)closeSheet()});
+
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2400)}
+
+/* ---------- export ---------- */
+function csv(){
+  const H=['No.','Location','Area type','Result','Caught as','Nickname','Evolved into','Type 1','Type 2','Level caught','Current level','Gender','Nature','Ability','Shiny','Status','Date','Held item','Move 1','Move 2','Move 3','Move 4','Fell at','Killed by','Opponent\'s Pokémon','Move','Epitaph','Notes'];
+  const q=v=>{v=String(v??'');return /[;"\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const rows=encList().map((e,i)=>{const f=form(e),x=e.death||{};return [i+1,e.loc,lab('area',e.area),lab('res',e.res),e.mon,e.nick,e.evo,f?TYPES[f.t1]:'',f&&f.t2>=0?TYPES[f.t2]:'',e.lvl,e.cl,e.gender,e.nature,e.ability,lab('shiny',e.shiny),lab('status',e.status),fmtD(e.date),e.item,e.m1,e.m2,e.m3,e.m4,x.where,x.by,x.foe,x.move,x.epitaph,e.notes]});
+  return [H,...rows].map(r=>r.map(q).join(';')).join('\r\n');
+}
+async function saveFile(name,text,mime){
+  if(PWA){
+    try{const f=new File([text],name,{type:mime});if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});return true}}catch(e){if(e?.name==='AbortError')return false}
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:mime}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);return true}
+  const dl=await self.claude?.use?.('downloads').catch(()=>null);if(!dl)return null;
+  await dl.save({filename:name,data:text});return true}
+$('dl').addEventListener('click',async()=>{
+  const msg=$('exmsg');msg.textContent='';
+  try{const ok=await saveFile(`nuzlocke-brilliant-diamond-attempt-${S.cur}.csv`,'\ufeff'+csv(),'text/csv');
+    msg.textContent=ok===null?'Downloading doesn\'t work here. Use "Copy as text" and paste it into Excel.':ok?'Done. Open the file in Excel.':''}
+  catch(e){msg.textContent='The download failed or was cancelled.'}});
+const bmsg=t=>$('bkmsg').textContent=t;
+async function backupText(){return JSON.stringify({app:'nuzlocke-bd',version:1,exported:new Date().toISOString(),docs:await backend.exportAll()})}
+$('bk').addEventListener('click',async()=>{bmsg('');
+  try{const ok=await saveFile(`nuzlocke-backup-${today()}.json`,await backupText(),'application/json');
+    bmsg(ok===null?'Downloading doesn\'t work here. Use "Copy backup" below instead.':ok?'Backup saved.':'')}
+  catch(e){bmsg('The backup could not be saved.')}});
+$('bkc').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(await backupText());bmsg('Backup copied. Paste it into the other app.')}catch(e){bmsg('Copying doesn\'t work here.')}});
+function parseBackup(txt){
+  let o;try{o=JSON.parse(txt)}catch(e){return null}
+  if(!o||o.app!=='nuzlocke-bd'||!o.docs||typeof o.docs!=='object')return null;
+  const docs={};for(const [p,b] of Object.entries(o.docs)){if(!/^(meta|run_\d{1,4}(\/enc\/[A-Za-z0-9_-]{1,40})?)$/.test(p)||!b||typeof b!=='object'||Array.isArray(b))return null;docs[p]=b}
+  return {docs,exported:o.exported}}
+function askImport(txt){const b=parseBackup(txt);if(!b){bmsg('That isn\'t a valid Nuzlocke backup.');return}
+  S.edit={kind:'imp',b};const n=Object.keys(b.docs).filter(p=>p.includes('/enc/')).length,d=b.exported?new Date(b.exported):null;
+  $('pane').innerHTML=`<h2>Restore backup?</h2><div class="sub">This replaces everything in this app with the backup${d&&!isNaN(d)?' from '+esc(d.toLocaleString()):''} (${n} encounter${n===1?'':'s'}). Download a backup of the current data first if you want to keep it.</div>
+  <div class="foot"><button class="btn ghost" id="e-cancel">Cancel</button><button class="btn red" id="i-ok">Restore</button></div>`;
+  $('sheet').hidden=false;document.body.style.overflow='hidden'}
+async function doImport(){const b=S.edit.b;closeSheet();bmsg('Restoring…');
+  try{await freshP;await backend.importAll(b.docs,(i,t)=>bmsg(`Restoring… ${i}/${t}`));bmsg('Backup restored.');toast('Backup restored')}
+  catch(e){bmsg('Restoring stopped partway. Try again.')}}
+$('rs').addEventListener('change',async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;if(f.size>5e6){bmsg('That file is too large to be a backup.');return}askImport(await f.text())});
+$('bkp').addEventListener('click',()=>{const v=$('bkt').value.trim();if(v){askImport(v);$('bkt').value=''}});
+$('cp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(csv().replace(/;/g,'\t'));$('exmsg').textContent='Copied. Paste it into an empty Excel sheet.'}catch(e){$('exmsg').textContent='Copying doesn\'t work here.'}});
+addEventListener('claude:export',e=>e.detail.setRows('#enc-list',encList().map((x,i)=>({'No.':String(i+1),'Location':x.loc,'Result':lab('res',x.res),'Pokémon':x.mon||'','Nickname':x.nick||'','Status':lab('status',x.status)}))));
+
+/* ---------- hot reload ---------- */
+function snapState(){return {tab:S.tab,filter:S.filter,q:S.q,edit:S.edit?.kind==='imp'?null:S.edit}}
+function start(d){
+  if(d?.filter)S.filter=d.filter;if(d?.q){S.q=d.q;$('q').value=d.q}
+  go();boot();
+  if(d?.edit){const ed=d.edit;const reopen=()=>{if(ed.kind==='enc'){S.edit=ed;drawEnc()}else if(ed.kind==='end'){S.edit=ed;drawEnd()}};setTimeout(reopen,0)}
+}
+hot?.snapshot(snapState);
+hot?.ready?hot.ready(start):start(hot?.data??{});
+if(PWA){if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.storage?.persist?.().catch(()=>{})}
+}
+</script>
+</body>
+</html>
